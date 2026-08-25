@@ -1,0 +1,133 @@
+{
+  "name": "markdown-preview-pro-max",
+  "displayName": "Markdown Preview Pro Max",
+  "description": "A rich Markdown preview with Mermaid diagrams, KaTeX math, code highlighting, dynamic themes, and more.",
+  "license": "MIT",
+  "version": "1.0.0",
+  "publisher": "toilathor",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/toilathor/markdown-preview-pro-max.git"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "icon": "media/icon.jpg",
+  "activationEvents": [
+    "onLanguage:markdown",
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "markdown-preview-pro-max-sidebar",
+          "title": "Markdown Preview Pro Max",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "markdown-preview-pro-max-sidebar": [
+        {
+          "type": "webview",
+          "id": "markdownPreviewProMax.previewView",
+          "name": "Markdown Preview Pro Max"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "markdownPreviewProMax.openPreview",
+        "title": "Markdown Preview Pro Max: Open Preview",
+        "icon": "$(open-preview)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "when": "resourceLangId == markdown",
+          "command": "markdownPreviewProMax.openPreview",
+          "group": "navigation"
+        }
+      ],
+      "editor/context": [
+        {
+          "when": "resourceLangId == markdown",
+          "command": "markdownPreviewProMax.openPreview",
+          "group": "navigation"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "markdownPreviewProMax.openPreview",
+        "key": "ctrl+shift+v",
+        "mac": "cmd+shift+v",
+        "when": "editorLangId == markdown"
+      },
+      {
+        "command": "markdownPreviewProMax.openPreview",
+        "key": "ctrl+k v",
+        "mac": "cmd+k v",
+        "when": "editorLangId == markdown"
+      }
+    ],
+    "configuration": {
+      "title": "Markdown Preview Pro Max",
+      "properties": {
+        "markdownPreviewProMax.theme.seedColor": {
+          "type": "string",
+          "default": "#4A90D9",
+          "description": "Seed color for generating the preview theme palette (hex format)."
+        },
+        "markdownPreviewProMax.theme.mode": {
+          "type": "string",
+          "default": "auto",
+          "enum": [
+            "auto",
+            "light",
+            "dark"
+          ],
+          "enumDescriptions": [
+            "Follow VSCode's current theme",
+            "Always use light mode",
+            "Always use dark mode"
+          ],
+          "description": "Theme mode for the preview."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "node esbuild.mjs --production",
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "lint": "tsc --noEmit",
+    "package": "npx -y @vscode/vsce package --allow-missing-repository",
+    "version:patch": "npm version patch --no-git-tag-version && npm run package",
+    "version:minor": "npm version minor --no-git-tag-version && npm run package",
+    "version:major": "npm version major --no-git-tag-version && npm run package"
+  },
+  "dependencies": {
+    "highlight.js": "^11.10.0",
+    "katex": "^0.16.11",
+    "markdown-it": "^14.1.0",
+    "markdown-it-anchor": "^9.2.0",
+    "markdown-it-emoji": "^3.0.0",
+    "markdown-it-footnote": "^4.0.0",
+    "markdown-it-task-lists": "^2.1.1",
+    "mermaid": "^11.4.0"
+  },
+  "devDependencies": {
+    "@types/markdown-it": "^14.1.2",
+    "@types/node": "^20.14.0",
+    "@types/vscode": "^1.85.0",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.6.0"
+  }
+}

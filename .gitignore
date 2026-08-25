@@ -1,0 +1,18 @@
+# Dependency directories
+node_modules/
+
+# Build outputs
+dist/
+out/
+
+# Packaged extension
+*.vsix
+
+# VS Code test and cache
+.vscode-test/
+.history/
+.eslintcache
+
+# OS generated files
+.DS_Store
+Thumbs.db
