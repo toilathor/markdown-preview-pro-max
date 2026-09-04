@@ -12,15 +12,17 @@ A rich, full-featured Markdown preview extension for VS Code with **dynamic them
 - 📝 **Full Markdown rendering** — CommonMark compliant via `markdown-it`
 - 🎨 **Dynamic Theme System** — Pick a seed color, auto-generate entire palette
 - 💡 **Code Syntax Highlighting** — 190+ languages via `highlight.js`
-- 📊 **Mermaid Diagrams** — Flowcharts, sequence, gantt, pie, class diagrams
+- 📊 **Offline Mermaid Diagrams** — Flowcharts, Sequence, Gantt, Pie, Class diagrams, Mindmaps (bundled offline engine, no CDN needed)
+- 🔍 **Interactive Diagram Viewer** — Fullscreen Pan & Zoom modal with mouse drag and scroll wheel scaling
+- 💾 **Diagram Image Exports** — One-click Download PNG (High-DPI) & Download SVG
 - 🔢 **KaTeX Math** — Inline `$...$` and block `$$...$$` LaTeX rendering
 - ✅ **Task Lists** — `- [x]` / `- [ ]` checkboxes
 - 🔔 **GitHub-style Alerts** — `[!NOTE]`, `[!TIP]`, `[!WARNING]`, `[!IMPORTANT]`, `[!CAUTION]`
-- 📋 **Copy Code Button** — One-click copy on every code block
+- 📋 **Copy Code Button** — One-click copy on every code block & diagram source
 - 😄 **Emoji** — `:smile:` → 😄
 - 📎 **Footnotes** — Footnote references and content
 - 🔗 **Anchor Links** — Clickable heading anchors
-- 🌗 **Light/Dark Mode** — Toggle or auto-detect from VSCode theme
+- 🌗 **Light/Dark Mode** — Toggle or auto-detect from VSCode theme with live diagram re-coloring
 - ⚡ **Live Preview** — Real-time update on editing
 - 📱 **Responsive** — Clean layout at any width
 

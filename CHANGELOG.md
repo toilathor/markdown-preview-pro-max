@@ -5,6 +5,16 @@ All notable changes to the **Markdown Preview Pro Max** extension will be docume
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-09-04
+
+### Added
+- **Bundled Offline Mermaid Engine**: Bundled `mermaid` v11.x directly into webview assets, eliminating dependency on external CDNs (`jsdelivr`) for 100% offline support and compliance with strict VS Code Webview CSP rules.
+- **Enhanced Sequence Diagram Support**: Configured `securityLevel: 'loose'` to support multiline HTML formatting (`<br/>`) in sequence diagram notes, participants, and flow labels.
+- **Diagram Image Exports**: Added one-click **Download PNG** (High-DPI canvas export) and **Download SVG** buttons to the Mermaid diagram toolbar.
+- **Interactive Pan & Zoom Viewer**: View high-resolution diagrams in a dedicated fullscreen modal with mouse drag-and-drop panning, wheel zoom, zoom-in/out, and reset controls.
+- **Graceful Error Handling**: Added inline syntax error cards displaying detailed error messages when drafting Mermaid diagrams.
+- Added comprehensive sample sequence diagram for **Biometric Authentication Flow** in `test-sample.md`.
+
 ## [1.0.0] - 2026-08-25
 
 ### Added

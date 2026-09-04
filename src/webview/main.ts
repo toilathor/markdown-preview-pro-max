@@ -7,6 +7,7 @@
 // @ts-ignore — CSS loaded as text by esbuild
 import mainCSS from './styles/main.css';
 import { generatePalette, applyPalette, resolveMode, PRESET_COLORS, hexToHSL } from './themeEngine';
+import mermaid from 'mermaid';
 
 // Declare the VS Code API
 declare function acquireVsCodeApi(): {
@@ -100,14 +101,12 @@ function applyTheme(seedColor: string, mode: string): void {
 }
 
 function updateMermaidTheme(mode: 'light' | 'dark'): void {
-  // Will be called after mermaid is loaded
-  if ((window as any).mermaid) {
-    (window as any).mermaid.initialize({
-      startOnLoad: false,
-      theme: mode === 'dark' ? 'dark' : 'default',
-      securityLevel: 'strict',
-    });
-  }
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: mode === 'dark' ? 'dark' : 'default',
+    securityLevel: 'loose',
+  });
+  renderMermaid(true);
 }
 
 // ============================================================
@@ -770,31 +769,57 @@ async function renderKaTeX(): Promise<void> {
 // ============================================================
 // Mermaid Rendering & Tools
 // ============================================================
-let mermaidLoaded = false;
-let mermaidLoadPromise: Promise<void> | null = null;
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
 
-function loadMermaid(): Promise<void> {
-  if (mermaidLoaded) { return Promise.resolve(); }
-  if (mermaidLoadPromise) { return mermaidLoadPromise; }
+function downloadSvgAsPng(svgElement: SVGElement, filename: string): void {
+  const svgString = new XMLSerializer().serializeToString(svgElement);
+  const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(svgBlob);
+  const img = new Image();
 
-  mermaidLoadPromise = new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js';
-    script.onload = () => {
-      mermaidLoaded = true;
+  const bbox = svgElement.getBoundingClientRect();
+  const width = Math.max((bbox.width || 800) * 2, 800);
+  const height = Math.max((bbox.height || 600) * 2, 600);
+
+  img.onload = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
       const mode = resolveMode(state.mode);
-      (window as any).mermaid.initialize({
-        startOnLoad: false,
-        theme: mode === 'dark' ? 'dark' : 'default',
-        securityLevel: 'strict',
-      });
-      resolve();
-    };
-    script.onerror = reject;
-    document.head.appendChild(script);
-  });
+      ctx.fillStyle = mode === 'dark' ? '#1e1e1e' : '#ffffff';
+      ctx.fillRect(0, 0, width, height);
+      ctx.drawImage(img, 0, 0, width, height);
+      const pngUrl = canvas.toDataURL('image/png');
+      const link = document.createElement('a');
+      link.href = pngUrl;
+      link.download = filename;
+      link.click();
+    }
+    URL.revokeObjectURL(url);
+  };
+  img.src = url;
+}
 
-  return mermaidLoadPromise;
+let mermaidInitialized = false;
+
+function initMermaid(): void {
+  if (mermaidInitialized) { return; }
+  const mode = resolveMode(state.mode);
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: mode === 'dark' ? 'dark' : 'default',
+    securityLevel: 'loose',
+  });
+  mermaidInitialized = true;
 }
 
 let mermaidCounter = 0;
@@ -941,99 +966,116 @@ function updateZoomTransform(): void {
   }
 }
 
-async function renderMermaid(): Promise<void> {
+async function renderMermaid(force = false): Promise<void> {
   const mermaidElements = document.querySelectorAll('pre.mermaid');
   if (mermaidElements.length === 0) { return; }
 
-  await loadMermaid();
+  initMermaid();
 
-  const mermaid = (window as any).mermaid;
-  if (!mermaid) { return; }
+  for (const el of Array.from(mermaidElements)) {
+    const rawCode = el.getAttribute('data-raw-code') || el.textContent?.trim();
+    if (!rawCode) { continue; }
 
-  // Reinitialize with current theme
-  const mode = resolveMode(state.mode);
-  mermaid.initialize({
-    startOnLoad: false,
-    theme: mode === 'dark' ? 'dark' : 'default',
-    securityLevel: 'strict',
-  });
+    // Skip already rendered unless forced
+    if (!force && el.getAttribute('data-rendered') === 'true') { continue; }
 
-  for (const el of mermaidElements) {
-    const code = el.textContent?.trim();
-    if (!code) { continue; }
+    // Save raw code for re-renders or copying
+    el.setAttribute('data-raw-code', rawCode);
 
-    // Skip already rendered
-    if (el.getAttribute('data-rendered') === 'true') { continue; }
+    const id = `mermaid-${mermaidCounter++}`;
 
     try {
-      const id = `mermaid-${mermaidCounter++}`;
-      const { svg } = await mermaid.render(id, code);
-      const container = el.parentElement;
+      const { svg } = await mermaid.render(id, rawCode);
+      el.setAttribute('data-rendered', 'true');
+
+      let container = el.parentElement as HTMLElement | null;
       if (container && container.classList.contains('mermaid-container')) {
         container.innerHTML = svg;
-
-        // Wrap the container and add a toolbar on hover
-        if (!container.parentElement?.classList.contains('mermaid-wrapper')) {
-          const wrapper = document.createElement('div');
-          wrapper.className = 'mermaid-wrapper';
-          container.parentNode?.insertBefore(wrapper, container);
-          wrapper.appendChild(container);
-
-          // Create toolbar
-          const toolbar = document.createElement('div');
-          toolbar.className = 'mermaid-toolbar';
-
-          // Copy button
-          const copyBtn = document.createElement('button');
-          copyBtn.className = 'mermaid-tool-btn';
-          copyBtn.setAttribute('data-tooltip', 'Copy Mermaid Source');
-          copyBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
-          copyBtn.addEventListener('click', async () => {
-            await copyTextToClipboard(code, copyBtn);
-          });
-          toolbar.appendChild(copyBtn);
-
-          // Pan & Zoom button
-          const zoomBtn = document.createElement('button');
-          zoomBtn.className = 'mermaid-tool-btn';
-          zoomBtn.setAttribute('data-tooltip', 'Zoom / Fullscreen');
-          zoomBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>';
-          zoomBtn.addEventListener('click', () => {
-            const renderedSvg = container.querySelector('svg');
-            if (renderedSvg) {
-              openZoomModal(renderedSvg);
-            }
-          });
-          toolbar.appendChild(zoomBtn);
-
-          // Download SVG button
-          const downloadBtn = document.createElement('button');
-          downloadBtn.className = 'mermaid-tool-btn';
-          downloadBtn.setAttribute('data-tooltip', 'Download SVG');
-          downloadBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>';
-          downloadBtn.addEventListener('click', () => {
-            const renderedSvg = container.querySelector('svg');
-            if (renderedSvg) {
-              const svgString = new XMLSerializer().serializeToString(renderedSvg);
-              const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
-              const url = URL.createObjectURL(svgBlob);
-              const link = document.createElement('a');
-              link.href = url;
-              link.download = `${id}.svg`;
-              link.click();
-              URL.revokeObjectURL(url);
-            }
-          });
-          toolbar.appendChild(downloadBtn);
-
-          wrapper.appendChild(toolbar);
-        }
       } else {
         el.innerHTML = svg;
+        container = el as HTMLElement;
       }
-    } catch (e) {
+
+      // Wrap the container and add a toolbar on hover
+      let wrapper = container.parentElement;
+      if (!wrapper?.classList.contains('mermaid-wrapper')) {
+        wrapper = document.createElement('div');
+        wrapper.className = 'mermaid-wrapper';
+        container.parentNode?.insertBefore(wrapper, container);
+        wrapper.appendChild(container);
+      } else {
+        const oldToolbar = wrapper.querySelector('.mermaid-toolbar');
+        if (oldToolbar) { oldToolbar.remove(); }
+      }
+
+      // Create toolbar
+      const toolbar = document.createElement('div');
+      toolbar.className = 'mermaid-toolbar';
+
+      // Copy source button
+      const copyBtn = document.createElement('button');
+      copyBtn.className = 'mermaid-tool-btn';
+      copyBtn.setAttribute('data-tooltip', 'Copy Mermaid Source');
+      copyBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+      copyBtn.addEventListener('click', async () => {
+        await copyTextToClipboard(rawCode, copyBtn);
+      });
+      toolbar.appendChild(copyBtn);
+
+      // Pan & Zoom button
+      const zoomBtn = document.createElement('button');
+      zoomBtn.className = 'mermaid-tool-btn';
+      zoomBtn.setAttribute('data-tooltip', 'Zoom / Fullscreen');
+      zoomBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>';
+      zoomBtn.addEventListener('click', () => {
+        const renderedSvg = container?.querySelector('svg');
+        if (renderedSvg) {
+          openZoomModal(renderedSvg as SVGElement);
+        }
+      });
+      toolbar.appendChild(zoomBtn);
+
+      // Download SVG button
+      const downloadBtn = document.createElement('button');
+      downloadBtn.className = 'mermaid-tool-btn';
+      downloadBtn.setAttribute('data-tooltip', 'Download SVG');
+      downloadBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>';
+      downloadBtn.addEventListener('click', () => {
+        const renderedSvg = container?.querySelector('svg');
+        if (renderedSvg) {
+          const svgString = new XMLSerializer().serializeToString(renderedSvg);
+          const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+          const url = URL.createObjectURL(svgBlob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `diagram-${id}.svg`;
+          link.click();
+          URL.revokeObjectURL(url);
+        }
+      });
+      toolbar.appendChild(downloadBtn);
+
+      // Download PNG button
+      const downloadPngBtn = document.createElement('button');
+      downloadPngBtn.className = 'mermaid-tool-btn';
+      downloadPngBtn.setAttribute('data-tooltip', 'Download PNG');
+      downloadPngBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>';
+      downloadPngBtn.addEventListener('click', () => {
+        const renderedSvg = container?.querySelector('svg');
+        if (renderedSvg) {
+          downloadSvgAsPng(renderedSvg as SVGElement, `diagram-${id}.png`);
+        }
+      });
+      toolbar.appendChild(downloadPngBtn);
+
+      wrapper.appendChild(toolbar);
+    } catch (e: any) {
       console.warn('Mermaid render error:', e);
       el.setAttribute('data-rendered', 'error');
+      const container = el.parentElement;
+      if (container) {
+        container.innerHTML = `<div class="mermaid-error-box"><span class="error-title">⚠️ Mermaid Syntax Error</span><pre class="error-detail">${escapeHtml(e?.message || String(e))}</pre></div>`;
+      }
     }
   }
 }

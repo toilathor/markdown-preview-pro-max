@@ -129,7 +129,50 @@ graph TD
     C --> F[Deploy 🚀]
 ```
 
-### Sequence Diagram
+### Biometric Authentication Flow (Sequence Diagram)
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User as Người dùng
+    participant Mobile as Mobile App
+    participant API as API Server
+    participant DB as Database
+
+    User->>Mobile: Quét Biometric (Vân tay / Khuôn mặt)
+    activate Mobile
+    Mobile->>Mobile: Check key in storage (Nếu tồn tại)
+    Mobile->>Mobile: Mã hóa random string bằng Key từ Secure Storage
+    Mobile->>API: Challenge Login
+    Note over Mobile,API: Challenge params:<br/>- Encryption Data<br/>- UserId
+    deactivate Mobile
+
+    activate API
+    API->>DB: Get Key (by user, device)
+    DB-->>API: Trả về Key hiện tại
+    API->>API: Verify device, key (Giải mã & đối soát Encryption Data)
+
+    alt Xác thực hợp lệ
+        API->>API: Generate New Key Pair (Khởi tạo Key mới)
+        API->>DB: Save Data (Cập nhật New Key)
+        API->>DB: Get Data User By UserId (old func)
+        DB-->>API: Trả về thông tin Profile / Session
+        API-->>Mobile: Return Info (User Info + New Key)
+    else Xác thực thất bại
+        API-->>Mobile: Return Fail to mobile
+    end
+    deactivate API
+
+    activate Mobile
+    alt Đăng nhập thành công
+        Mobile->>Mobile: Save Info to Secure Storage (Lưu Key mới + User Info)
+        Mobile-->>User: Đăng nhập thành công, vào màn hình chính
+    else Đăng nhập thất bại
+        Mobile-->>User: Yêu cầu đăng nhập lại bằng mật khẩu / PIN
+    end
+    deactivate Mobile
+```
+
+### Basic Sequence Diagram
 ```mermaid
 sequenceDiagram
     participant User

@@ -1,9 +1,9 @@
 {
-  "name": "markdown-preview-pro-max",
-  "displayName": "Markdown Preview Pro Max",
+  "name": "markdown-preview-pro-max2",
+  "displayName": "Markdown Preview Pro Max 2",
   "description": "A rich Markdown preview with Mermaid diagrams, KaTeX math, code highlighting, dynamic themes, and more.",
   "license": "MIT",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "publisher": "toilathor",
   "repository": {
     "type": "git",
